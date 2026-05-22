@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ピカチュウとくくをおぼえよう！</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg">
+  <meta name="theme-color" content="#FFE000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="くくアプリ">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @keyframes bounce-in {
+      0%   { transform: scale(0.5) translateY(20px); opacity: 0; }
+      65%  { transform: scale(1.06) translateY(-4px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes glow-pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.6; }
+    }
+    @keyframes star-spin {
+      0%   { transform: scale(1.8) rotate(0deg); }
+      100% { transform: scale(1.8) rotate(360deg); }
+    }
+    @keyframes float-title {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-4px); }
+    }
+
+    body {
+      font-family: 'Hiragino Maru Gothic Pro', 'BIZ UDPGothic', 'Noto Sans JP',
+                   'Hiragino Sans', sans-serif;
+      background: #0d0b1e;
+      background-image:
+        radial-gradient(ellipse at 10% 10%, rgba(255,200,0,0.14) 0%, transparent 45%),
+        radial-gradient(ellipse at 90% 85%, rgba(130,0,255,0.18) 0%, transparent 45%),
+        radial-gradient(ellipse at 50% 50%, rgba(0,80,200,0.08) 0%, transparent 65%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 56px;
+      -webkit-user-select: none;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    /* ─── Title ─── */
+    h1 {
+      font-size: 2.2rem;
+      color: #FFE000;
+      text-align: center;
+      margin-bottom: 6px;
+      text-shadow:
+        0 0 18px rgba(255,220,0,0.9),
+        0 0 40px rgba(255,180,0,0.5),
+        0 3px 0 rgba(0,0,0,0.6);
+      animation: float-title 3s ease-in-out infinite;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      margin-bottom: 28px;
+      letter-spacing: 1px;
+    }
+
+    /* ─── だん selector ─── */
+    .dan-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 340px;
+      margin-bottom: 24px;
+    }
+
+    .dan-btn {
+      padding: 16px 0;
+      border: 3px solid rgba(255,255,255,0.25);
+      border-radius: 16px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 7px 0 rgba(0,0,0,0.45), 0 0 12px rgba(255,255,255,0.05);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+      transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+      letter-spacing: 1px;
+    }
+    .dan-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 0 rgba(0,0,0,0.45), 0 0 20px rgba(255,255,255,0.2);
+      filter: brightness(1.15);
+    }
+    .dan-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.45);
+      filter: brightness(0.9);
+    }
+    .dan-btn.active {
+      border-color: rgba(255,255,255,0.8);
+      box-shadow: 0 7px 0 rgba(0,0,0,0.45), 0 0 24px rgba(255,255,255,0.35);
+      filter: brightness(1.1);
+    }
+
+    /* ─── Fact card ─── */
+    .fact-card {
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 3px solid rgba(255,255,255,0.12);
+      border-radius: 28px;
+      padding: 28px 24px 24px;
+      width: 100%;
+      max-width: 380px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin-bottom: 20px;
+      cursor: pointer;
+      transition: border-color 0.3s, box-shadow 0.3s, transform 0.1s;
+    }
+    .fact-card:active { transform: scale(0.97); }
+    .fact-card.lit {
+      border-color: var(--glow-color, rgba(255,255,255,0.4));
+      box-shadow: 0 0 30px var(--glow-color, rgba(255,255,255,0.2)),
+                  inset 0 0 20px rgba(255,255,255,0.03);
+    }
+
+    .dan-badge {
+      display: inline-block;
+      padding: 4px 20px;
+      border-radius: 20px;
+      color: white;
+      font-weight: bold;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+      box-shadow: 0 0 12px var(--glow-color, rgba(255,255,255,0.3));
+      letter-spacing: 1px;
+    }
+
+    .fact-eq {
+      font-size: 3.8rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      line-height: 1;
+      margin-bottom: 14px;
+      white-space: nowrap;
+      text-shadow: 0 0 24px var(--glow-color, currentColor),
+                   0 0 60px var(--glow-color, currentColor);
+      animation: bounce-in 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    .fact-kana {
+      font-size: 1.65rem;
+      color: rgba(255,255,255,0.85);
+      letter-spacing: 2px;
+      animation: bounce-in 0.4s 0.06s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    /* ─── Progress stars ─── */
+    .progress-row { display: flex; gap: 6px; margin-top: 20px; }
+    .dot {
+      font-size: 1.1rem;
+      opacity: 0.25;
+      transition: opacity 0.25s, transform 0.25s;
+      line-height: 1;
+    }
+    .dot.past { opacity: 0.55; }
+    .dot.now  { opacity: 1; animation: star-spin 1.8s linear infinite; }
+
+    /* ─── Idle / Done ─── */
+    .idle { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .idle-icon { font-size: 2.8rem; }
+    .idle-text { font-size: 1.05rem; color: rgba(255,255,255,0.45); }
+    .done-icon  { font-size: 3rem; margin-bottom: 10px; }
+    .done-title { font-size: 1.5rem; font-weight: bold; margin-bottom: 6px;
+                  text-shadow: 0 0 16px var(--glow-color, gold); }
+    .done-sub   { font-size: 0.88rem; color: rgba(255,255,255,0.4); }
+
+    /* ─── Tap hint ─── */
+    .tap-hint {
+      font-size: 0.76rem;
+      color: rgba(255,255,255,0.3);
+      margin-bottom: 18px;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    /* ─── Controls ─── */
+    .controls { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+
+    .nav-btn {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.7);
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.4);
+      transition: transform 0.08s, box-shadow 0.08s, opacity 0.2s, filter 0.15s;
+    }
+    .nav-btn:hover  { filter: brightness(1.3); transform: translateY(-2px); }
+    .nav-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+    .nav-btn:disabled { opacity: 0.2; cursor: default; pointer-events: none; }
+
+    .play-btn {
+      padding: 15px 34px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-radius: 50px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+      min-width: 160px;
+      box-shadow: 0 7px 0 rgba(0,0,0,0.4), 0 0 20px rgba(255,255,255,0.05);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+      transition: transform 0.08s, box-shadow 0.08s, background 0.3s, filter 0.15s;
+      letter-spacing: 1px;
+    }
+    .play-btn:hover  { filter: brightness(1.15); transform: translateY(-2px);
+                       box-shadow: 0 9px 0 rgba(0,0,0,0.4), 0 0 28px rgba(255,255,255,0.15); }
+    .play-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
+
+    /* ─── Speed ─── */
+    .speed-row {
+      display: flex; align-items: center; gap: 7px;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .speed-label { font-size: 0.8rem; color: rgba(255,255,255,0.35); }
+    .speed-btn {
+      padding: 5px 14px;
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius: 20px;
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.45);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .speed-btn:hover { border-color: rgba(255,255,255,0.4); color: rgba(255,255,255,0.8); }
+    .speed-btn.active { color: white; border-color: transparent;
+                        box-shadow: 0 0 10px rgba(255,255,255,0.2); }
+
+    @media (max-width: 360px) {
+      h1 { font-size: 1.75rem; }
+      .fact-eq { font-size: 3.2rem; }
+      .fact-kana { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>⚡ くくをおぼえよう！</h1>
+<p class="subtitle">ピカチュウといっしょにおぼえよう 🟡</p>
+
+<div class="dan-grid" id="danGrid"></div>
+
+<div class="fact-card" id="factCard" onclick="onCardClick()">
+  <div class="idle">
+    <div class="idle-icon">👆</div>
+    <div class="idle-text">うえのボタンをおしてね</div>
+  </div>
+</div>
+
+<p class="tap-hint" id="tapHint" style="display:none">カードをタップするともういちどきけるよ</p>
+
+<div id="controlsArea" style="display:none">
+  <div class="controls">
+    <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>◀</button>
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ さいせい</button>
+    <button class="nav-btn" id="nextBtn" onclick="navigate(1)" disabled>▶</button>
+  </div>
+  <div class="speed-row">
+    <span class="speed-label">スピード：</span>
+    <button class="speed-btn" id="sp-slow"   onclick="setSpeed('slow')">ゆっくり</button>
+    <button class="speed-btn active" id="sp-normal" onclick="setSpeed('normal')">ふつう</button>
+    <button class="speed-btn" id="sp-fast"   onclick="setSpeed('fast')">はやく</button>
+  </div>
+</div>
+
+<script>
+const COLORS = ['#FF6B6B','#FF9F43','#FECA57','#20BF6B','#0FB9B1','#45AAF2','#A29BFE','#FD79A8','#E17055'];
+const DARKS  = ['#C0392B','#CC7A00','#A08800','#159A4A','#0B9690','#2475C4','#7A6FCC','#CC4488','#B05030'];
+
+const READINGS = [
+  // 1の段
+  ['いちいちがいち','いちにがに','いちさんがさん','いちしがし','いちごがご',
+   'いちろくがろく','いちしちがしち','いちはちがはち','いちくがく'],
+  // 2の段
+  ['にいちがに','ににんがし','にさんがろく','にしがはち','にごじゅう',
+   'にろくじゅうに','にしちじゅうし','にはちじゅうろく','にくじゅうはち'],
+  // 3の段
+  ['さんいちがさん','さんにがろく','さざんがく','さんしじゅうに','さんごじゅうご',
+   'さんろくじゅうはち','さんしちにじゅういち','さんぱにじゅうし','さんくにじゅうしち'],
+  // 4の段
+  ['しいちがし','しにがはち','しさんじゅうに','ししじゅうろく','しごにじゅう',
+   'しろくにじゅうし','しひちにじゅうはち','しはさんじゅうに','しくさんじゅうろく'],
+  // 5の段
+  ['ごいちがご','ごにじゅう','ごさんじゅうご','ごしにじゅう','ごごにじゅうご',
+   'ごろくさんじゅう','ごしちさんじゅうご','ごはしじゅう','ごくしじゅうご'],
+  // 6の段
+  ['ろくいちがろく','ろくにじゅうに','ろくさんじゅうはち','ろくしにじゅうし','ろくごさんじゅう',
+   'ろくろくさんじゅうろく','ろくしちしじゅうに','ろくはしじゅうはち','ろくくごじゅうし'],
+  // 7の段
+  ['しちいちがしち','しちにじゅうし','しちさんにじゅういち','しちしにじゅうはち','しちごさんじゅうご',
+   'しちろくしじゅうに','しちしちしじゅうく','しちはごじゅうろく','しちくろくじゅうさん'],
+  // 8の段
+  ['はちいちがはち','はちにじゅうろく','はっさんにじゅうし','はっしさんじゅうに','はちごしじゅう',
+   'はっろくしじゅうはち','はちしちごじゅうろく','はっぱろくじゅうし','はくしちじゅうに'],
+  // 9の段
+  ['くいちがく','くにじゅうはち','くさんにじゅうしち','くしさんじゅうろく','くごしじゅうご',
+   'くろくごじゅうし','くしちろくじゅうさん','くはしちじゅうに','くくはちじゅういち'],
+];
+
+let dan = -1, idx = 0, playing = false, speed = 'normal', timer = null;
+
+const SPEED_CFG = {
+  slow:   { rate: 0.58, gap: 1300 },
+  normal: { rate: 0.83, gap: 750  },
+  fast:   { rate: 1.15, gap: 300  },
+};
+
+// ─── Build 段 buttons ───
+const grid = document.getElementById('danGrid');
+for (let i = 0; i < 9; i++) {
+  const btn = document.createElement('button');
+  btn.className = 'dan-btn';
+  btn.id = `dan${i}`;
+  btn.style.background = COLORS[i];
+  btn.textContent = `${i+1}のだん`;
+  btn.addEventListener('click', () => selectDan(i));
+  grid.appendChild(btn);
+}
+
+// ─── Dan selection ───
+function selectDan(d) {
+  stop();
+  dan = d; idx = 0;
+  for (let i = 0; i < 9; i++) document.getElementById(`dan${i}`).classList.toggle('active', i === d);
+  document.getElementById('controlsArea').style.display = 'block';
+  document.getElementById('tapHint').style.display = 'block';
+  refreshSpeedBtns();
+  renderFact();
+  startPlay();
+}
+
+// ─── Render ───
+function renderFact() {
+  const a = dan + 1, b = idx + 1, col = COLORS[dan];
+  const card = document.getElementById('factCard');
+  card.style.setProperty('--glow-color', col);
+  card.classList.add('lit');
+  card.innerHTML = `
+    <div class="dan-badge" style="background:${col};--glow-color:${col}">${a}のだん</div>
+    <div class="fact-eq" style="color:${col};--glow-color:${col}">${a} × ${b} = ${a*b}</div>
+    <div class="fact-kana">${READINGS[dan][idx]}</div>
+    <div class="progress-row" id="progRow"></div>
+  `;
+  const row = document.getElementById('progRow');
+  for (let i = 0; i < 9; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < idx ? ' past' : '') + (i === idx ? ' now' : '');
+    d.textContent = '★';
+    if (i === idx) d.style.color = col;
+    else if (i < idx) d.style.color = col + 'aa';
+    else d.style.color = 'rgba(255,255,255,0.15)';
+    row.appendChild(d);
+  }
+  refreshNavBtns();
+}
+
+function refreshNavBtns() {
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === 8;
+}
+
+function refreshPlayBtn() {
+  const btn = document.getElementById('playBtn');
+  if (!btn) return;
+  if (playing) {
+    btn.textContent = '⏸ とめる';
+    btn.style.background = '#aaa';
+    btn.style.boxShadow = '0 5px 0 #888';
+  } else {
+    btn.textContent = '▶ さいせい';
+    btn.style.background = dan >= 0 ? COLORS[dan] : '#FF6B6B';
+    btn.style.boxShadow  = `0 5px 0 ${dan >= 0 ? DARKS[dan] : '#C0392B'}`;
+  }
+}
+
+function refreshSpeedBtns() {
+  ['slow','normal','fast'].forEach(s => {
+    const el = document.getElementById(`sp-${s}`);
+    const on = s === speed;
+    el.classList.toggle('active', on);
+    el.style.background = on && dan >= 0 ? COLORS[dan] : '';
+  });
+}
+
+// ─── Speech ───
+function speak(text, cb) {
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance('ピカ！' + text);
+  u.lang = 'ja-JP';
+  u.rate = SPEED_CFG[speed].rate * 0.95;
+  u.pitch = 2.0;
+  if (cb) {
+    // onend + timeout fallback (Chrome可でも念のため)
+    let done = false;
+    const guard = () => { if (!done) { done = true; cb(); } };
+    const ms = Math.max(1000, (text.length * 320 / SPEED_CFG[speed].rate));
+    const fallback = setTimeout(guard, ms);
+    u.onend = () => { clearTimeout(fallback); guard(); };
+  }
+  window.speechSynthesis.speak(u);
+}
+
+// ─── Playback ───
+function startPlay() {
+  playing = true;
+  refreshPlayBtn();
+  doStep();
+}
+
+function doStep() {
+  if (!playing) return;
+  renderFact();
+  speak(READINGS[dan][idx], () => {
+    if (!playing) return;
+    timer = setTimeout(() => {
+      if (!playing) return;
+      if (idx < 8) { idx++; doStep(); }
+      else { playing = false; showDone(); }
+    }, SPEED_CFG[speed].gap);
+  });
+}
+
+function stop() {
+  playing = false;
+  clearTimeout(timer);
+  window.speechSynthesis.cancel();
+  refreshPlayBtn();
+}
+
+function togglePlay() {
+  if (dan < 0) return;
+  if (playing) stop();
+  else startPlay();
+}
+
+function navigate(dir) {
+  stop();
+  idx = Math.max(0, Math.min(8, idx + dir));
+  renderFact();
+  speak(READINGS[dan][idx]);
+}
+
+function showDone() {
+  const col = COLORS[dan];
+  const card = document.getElementById('factCard');
+  card.style.setProperty('--glow-color', col);
+  card.innerHTML = `
+    <div class="done-icon">🎉</div>
+    <div class="done-title" style="color:${col};--glow-color:${col}">${dan+1}のだん、できたよ！</div>
+    <div class="done-sub">「さいせい」でもういちど</div>
+  `;
+  idx = 0;
+  refreshPlayBtn();
+  refreshNavBtns();
+  speak(`ピカピカ！${dan+1}のだん、おわりました！よくできました！`);
+}
+
+function setSpeed(s) {
+  speed = s;
+  refreshSpeedBtns();
+  if (playing) { stop(); startPlay(); }
+}
+
+function onCardClick() {
+  if (dan < 0 || playing) return;
+  speak(READINGS[dan][idx]);
+}
+</script>
+
+<script>
+// iOSホーム画面アイコン（canvas→PNG）を動的に生成
+(function () {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 180;
+  const ctx = canvas.getContext('2d');
+  const r = 40;
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.lineTo(180 - r, 0);
+  ctx.arcTo(180, 0, 180, r, r);
+  ctx.lineTo(180, 180 - r);
+  ctx.arcTo(180, 180, 180 - r, 180, r);
+  ctx.lineTo(r, 180);
+  ctx.arcTo(0, 180, 0, 180 - r, r);
+  ctx.lineTo(0, r);
+  ctx.arcTo(0, 0, r, 0, r);
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(60, 50, 0, 90, 90, 130);
+  grad.addColorStop(0, '#2a1a5e');
+  grad.addColorStop(1, '#0d0b1e');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.font = '110px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('⚡', 90, 95);
+  const link = document.createElement('link');
+  link.rel = 'apple-touch-icon';
+  link.href = canvas.toDataURL('image/png');
+  document.head.appendChild(link);
+})();
+
+// Service Worker 登録（オフライン対応）
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
+</body>
+</html>
